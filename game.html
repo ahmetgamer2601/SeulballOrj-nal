@@ -1813,7 +1813,7 @@
         // ?room=3 -> PAS ODASI: hareket gerektirmeyen, sıra tabanlı basit top atma oyunu (aynı altyapı: oda listesi, host, araştırma paneli)
         const ROOM_Q = new URLSearchParams(location.search).get('room');
         const PAS_MODE = ROOM_Q === '3';
-        const LOBBY = ROOM_Q === '2' ? BASE_LOBBY + '/room2' : (PAS_MODE ? BASE_LOBBY + '/room3' : BASE_LOBBY);
+        const LOBBY = ROOM_Q === '2' ? BASE_LOBBY + '/room2' : (PAS_MODE ? BASE_LOBBY + '/room3' : (ROOM_Q === '4' ? BASE_LOBBY + '/room4' : BASE_LOBBY));
         let db = null, myUid = null, netError = null;
         let isHost = false, hostUid = null;
         // Otomatik en iyi host: her oyuncu bağlantı kalitesini (RTT + kare süresi) yayınlar, host bağlantısı
@@ -2378,7 +2378,7 @@
         // Bağlanamayan oyuncular (sıkı NAT / bazı mobil hatlar) otomatik olarak eski Firebase yoluyla oynamaya devam eder.
         // Kapatmak için: P2P_ENABLED = false
         const P2P_ENABLED = !PAS_MODE;      // pas odası seyrek, sıra tabanlı: P2P gerekmez
-        const RTC_PATH = BASE_LOBBY + '_rtc/' + (LOBBY === BASE_LOBBY ? 'main' : 'room2');
+        const RTC_PATH = BASE_LOBBY + '_rtc/' + (LOBBY === BASE_LOBBY ? 'main' : (ROOM_Q === '4' ? 'room4' : 'room2'));
         const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
         const peers = {};                         // HOST: uid -> { pc, dc, open, born, lastRx, tries, cid, ... }
         const lastInSeq = {};                     // HOST: uid -> son kabul edilen girdi sırası (eski girdi yenisini ezmesin)
