@@ -141,6 +141,12 @@
             </div>
 
             <div class="flex items-center gap-3">
+                <!-- Oyuncu adı (değiştirilebilir) -->
+                <button id="name-chip" onclick="playUiSound(); openNameModal()" class="btn-top-glass px-4 py-2.5 rounded-2xl flex items-center gap-2 text-amber-300 font-extrabold text-xs tracking-wider" title="İsmi değiştir">
+                    <i class="fa-solid fa-user-pen"></i>
+                    <span id="name-chip-text">İSİM</span>
+                </button>
+
                 <!-- Pasif Oda Oluştur Butonu -->
                 <button onclick="playUiSound(); showToast('Oda oluşturma şu an bakımda!')" class="btn-top-glass opacity-60 cursor-not-allowed px-5 py-2.5 rounded-2xl flex items-center gap-2 text-emerald-400 font-extrabold text-xs tracking-wider">
                     <i class="fa-solid fa-plus"></i>
@@ -299,7 +305,38 @@
             });
         }
 
+        // ---- OYUNCU ADI ----
+        const NAME_KEY = 'seulball_player_name';
+        function getPlayerName() { try { return (localStorage.getItem(NAME_KEY) || localStorage.getItem('username') || localStorage.getItem('kullaniciAdi') || '').trim(); } catch (e) { return ''; } }
+        function refreshNameChip() { const el = document.getElementById('name-chip-text'); if (el) el.textContent = getPlayerName() || 'İSİM GİR'; }
+        function openNameModal(after) {
+            const old = document.getElementById('name-modal'); if (old) old.remove();
+            const m = document.createElement('div'); m.id = 'name-modal';
+            m.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(2,6,12,.75);backdrop-filter:blur(4px);padding:16px';
+            m.innerHTML = '<div style="background:#0f172a;border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:22px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.6)">' +
+                '<div style="font-weight:900;font-size:15px;color:#fff;letter-spacing:.05em;margin-bottom:4px">OYUNCU ADI</div>' +
+                '<div style="font-size:11px;color:#94a3b8;margin-bottom:12px">Odalarda bu isimle görüneceksin. Girdikten sonra istediğin odaya bu adla katılırsın.</div>' +
+                '<input id="name-input" maxlength="16" autocomplete="off" style="width:100%;padding:11px 12px;border-radius:12px;background:#020617;border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:700;outline:none" placeholder="İsim (2-16 karakter)">' +
+                '<div id="name-err" style="font-size:11px;color:#f87171;min-height:16px;margin-top:6px"></div>' +
+                '<div style="display:flex;gap:8px;margin-top:6px"><button id="name-cancel" style="flex:1;padding:10px;border-radius:12px;background:rgba(255,255,255,.08);color:#cbd5e1;font-weight:800;font-size:12px">VAZGEÇ</button>' +
+                '<button id="name-save" style="flex:1;padding:10px;border-radius:12px;background:#10b981;color:#04210f;font-weight:900;font-size:12px">KAYDET</button></div></div>';
+            document.body.appendChild(m);
+            const inp = document.getElementById('name-input'); inp.value = getPlayerName(); inp.focus(); inp.select();
+            const close = () => m.remove();
+            const save = () => {
+                const v = inp.value.replace(/\s+/g, ' ').trim();
+                if (v.length < 2) { document.getElementById('name-err').textContent = 'En az 2 karakter olmalı.'; return; }
+                try { localStorage.setItem(NAME_KEY, v); } catch (e) { document.getElementById('name-err').textContent = 'Tarayıcı kaydetmeye izin vermiyor.'; return; }
+                refreshNameChip(); close(); showToast('İsim kaydedildi: ' + v); if (after) after();
+            };
+            document.getElementById('name-save').onclick = save;
+            document.getElementById('name-cancel').onclick = close;
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') close(); });
+        }
+        document.addEventListener('DOMContentLoaded', refreshNameChip);
+
         function joinGame(id) {
+            if (!getPlayerName()) { openNameModal(() => joinGame(id)); return; }
             const room = roomsData.find(r => r.id === id);
             if (!room || !room.lobby) { showToast('Bu oda şu an erişilemiyor (dolu / bakımda).'); return; }
             showToast('Odaya bağlanılıyor...');
